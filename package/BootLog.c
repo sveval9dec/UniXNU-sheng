@@ -393,6 +393,7 @@ extern volatile uint32_t native_adreno_prio_log[32][6] __attribute__((weak_impor
 extern volatile uint32_t native_adreno_prio_count __attribute__((weak_import));
 extern volatile int32_t native_battery_stats[16] __attribute__((weak_import));
 extern volatile int32_t native_qrtr_stats[16] __attribute__((weak_import));
+extern volatile int32_t native_als_stats[16] __attribute__((weak_import));
 extern volatile int32_t native_battery_raw[10] __attribute__((weak_import));
 extern volatile int32_t native_charger_stats[16] __attribute__((weak_import));
 extern volatile int32_t native_charger_auth_stats[32] __attribute__((weak_import));
@@ -2267,6 +2268,14 @@ static size_t compose(char *out, size_t cap, uint32_t slot, unsigned now) {
       at = put(out, at, cap, row, sizeof row);
     }
   }
+  if (&native_als_stats && native_als_stats[0]) {
+    char row[200];
+    snprintf(row, sizeof row, "[als] m=%d st=%d n=%d:%d rx=%d err=%d smp=%d tx=%d mlux=%d sm=%d nits=%d upd=%d sup=%d man=%d on=%d txe=%d",
+             native_als_stats[0], native_als_stats[1], native_als_stats[2], native_als_stats[3], native_als_stats[4], native_als_stats[5],
+             native_als_stats[6], native_als_stats[7], native_als_stats[8], native_als_stats[9], native_als_stats[10], native_als_stats[11],
+             native_als_stats[12], native_als_stats[13], native_als_stats[14], native_als_stats[15]);
+    at = put(out, at, cap, row, sizeof row);
+  }
   // Battery power source (ShengBattery.cpp): stage, percent, mV, mA, temperature (raw), flags (present, external, charging, full,
   // notifications on), refresh cycles, answers, timeouts|errors<<16, notifications, USB type, full/design mAh, cycles, dropped|ignored<<16,
   // send refusals.
@@ -3446,7 +3455,7 @@ static void boot_reset_arm(void) {
   PE_parse_boot_argn("uefi-watchdog", &inherited, sizeof inherited);
   if ((autoreset || inherited) && &boot_reset_probe &&
       boot_reset_probe(boot_log_reset_probe_text, sizeof boot_log_reset_probe_text) == 0) {
-    if (&boot_reset_mark_bootloader) boot_reset_mark_bootloader(boot_log_reset_mark, sizeof boot_log_reset_mark);
+    if (autoreset && &boot_reset_mark_bootloader) boot_reset_mark_bootloader(boot_log_reset_mark, sizeof boot_log_reset_mark);
     if (&boot_reset_watchdog) boot_reset_watchdog(autoreset ? autoreset + 30 : 0, boot_log_reset_watchdog, sizeof boot_log_reset_watchdog);
   }
 }
